@@ -12,8 +12,6 @@ dist
 dist-ssr
 *.local
 
-/public/scene/scene.glb
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
