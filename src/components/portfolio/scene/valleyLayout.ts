@@ -9,12 +9,19 @@ export const imageVerticalOffset = 150
 export const imageTop = 10 + imageVerticalOffset / 900 * imageDepth
 
 export const valleyRoads = [
-  { start: [0.12, 0.325], control: [0.17, 0.29], end: [0.21, 0.287] },
-  { start: [0.28, 0.345], control: [0.43, 0.337], end: [0.38, 0.309] },
-  { start: [0.47, 0.265], control: [0.46, 0.297], end: [0.39, 0.295] },
-  { start: [0.59, 0.335], control: [0.62, 0.305], end: [0.55, 0.292] },
-  { start: [0.83, 0.285], control: [0.68, 0.265], end: [0.54, 0.289] },
+  { start: [0.12, 0.345], control: [0.22, 0.31], end: [0.34, 0.318] },
+  { start: [0.29, 0.33], control: [0.54, 0.285], end: [0.79, 0.312] },
+  { start: [0.4, 0.322], control: [0.46, 0.3], end: [0.53, 0.29] },
+  { start: [0.65, 0.3], control: [0.72, 0.33], end: [0.81, 0.318] },
+  { start: [0.79, 0.318], control: [0.92, 0.29], end: [1.12, 0.325] },
+  { start: [0.29, 0.318], control: [0.17, 0.277], end: [0.085, 0.266] },
+  { start: [0.20, 0.329], control: [0.12, 0.287], end: [0.06, 0.269] },
+  { start: [0.015, 0.348], control: [0.025, 0.284], end: [0.085, 0.266] },
+  { start: [0.10, 0.342], control: [0.025, 0.299], end: [0.06, 0.269] },
 ]
+
+export const tunnelRoadIndices = [5, 7]
+export const tunnelRailIndices = [6, 8]
 
 export function getValleyPosition(u: number, v: number, target = new Vector3()) {
   return target.set((u - 0.5) * imageWidth, imageTop - (v - 0.008 - 60 / 1440) * imageHeight - 50 / 900 * imageDepth, -imageDepth)

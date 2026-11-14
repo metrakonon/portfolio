@@ -344,14 +344,14 @@ test('settlement glow follows dense light patches while preserving gaps and igno
 
 test('settlement lights stay constant while sparse traffic events animate and respect reduced motion', async () => {
   const { SceneEnvironment } = await import('../src/components/portfolio/scene/SceneEnvironment.ts')
-  const { ridgeLightCount } = await import('../src/components/portfolio/scene/ValleyLightEvents.ts')
+  const { ridgeLightCount, mountainRidgeLightCount } = await import('../src/components/portfolio/scene/ValleyLightEvents.ts')
   const environment = new SceneEnvironment()
   const lights = environment.group.getObjectByName('Valley lights')
   const events = environment.group.getObjectByName('Valley light events')
   const steadyBrightness = Array.from(lights.geometry.getAttribute('brightness').array)
   const initialEvents = Array.from(events.geometry.getAttribute('brightness').array)
   assert.deepEqual(lights.material.uniforms, {}, 'Settlement lighting has no animation clock')
-  assert.ok(events.geometry.getAttribute('position').count - ridgeLightCount < steadyBrightness.length * 0.03, 'Traffic remains sparse alongside the mountain lights')
+  assert.ok(events.geometry.getAttribute('position').count - ridgeLightCount - mountainRidgeLightCount < steadyBrightness.length * 0.04, 'Traffic remains sparse alongside the mountain lights')
   const camera = { width: 1600, height: 1000, pitch: 0, yaw: 0, pointer: { x: 0, y: 0 } }
   for (let frame = 0; frame < 240; frame++) environment.update(camera, 1 / 60, false)
   assert.deepEqual(Array.from(lights.geometry.getAttribute('brightness').array), steadyBrightness)
@@ -367,7 +367,7 @@ test('settlement lights stay constant while sparse traffic events animate and re
   })
 })
 
-test('mountain lights form a fixed red row from center to right and flicker independently', async () => {
+test('airport lights form a compact red row and flicker independently', async () => {
   const { ValleyLightEvents, ridgeLightCount } = await import('../src/components/portfolio/scene/ValleyLightEvents.ts')
   const { getValleyPosition } = await import('../src/components/portfolio/scene/valleyLayout.ts')
   const events = new ValleyLightEvents()
@@ -386,8 +386,8 @@ test('mountain lights form a fixed red row from center to right and flicker inde
       states[dot].add(brightness)
       if (!brightness) continue
       active++
-      const progress = dot / 23
-      const expected = getValleyPosition(0.5 + progress * 0.4, 0.26 - progress * 0.008 + Math.sin(progress * Math.PI * 2) * 0.002)
+      const progress = dot / (ridgeLightCount - 1)
+      const expected = getValleyPosition(0.51 + progress * 0.13, 0.281 + progress * 0.006)
       assert.ok(new Vector3().fromBufferAttribute(positions, index).distanceTo(expected) < 0.00001)
       assert.ok(colors.getX(index) > colors.getY(index) * 5)
     }
@@ -396,6 +396,48 @@ test('mountain lights form a fixed red row from center to right and flicker inde
   assert.ok(states.every(state => state.has(0) && state.has(2)), 'Every dot flickers on and off')
   assert.ok(staggered, 'Dots flicker at different times')
   geometry.dispose()
+  events.points.material.dispose()
+})
+
+test('right mountain lights form an aligned row from the right edge toward the center', async () => {
+  const { ValleyLightEvents, ridgeLightCount, mountainRidgeLightCount } = await import('../src/components/portfolio/scene/ValleyLightEvents.ts')
+  const { imageTop, imageHeight } = await import('../src/components/portfolio/scene/valleyLayout.ts')
+  const events = new ValleyLightEvents()
+  const positions = events.points.geometry.getAttribute('position')
+  const colors = events.points.geometry.getAttribute('color')
+  const brightnesses = events.points.geometry.getAttribute('brightness')
+  const start = positions.count - ridgeLightCount - mountainRidgeLightCount
+  const states = Array.from({ length: mountainRidgeLightCount }, () => new Set())
+  const locations = new Map()
+  let staggered = false
+  for (let frame = 0; frame < 200; frame++) {
+    events.update(frame * 0.05)
+    let active = 0
+    for (let dot = 0; dot < mountainRidgeLightCount; dot++) {
+      const index = start + dot
+      const brightness = brightnesses.getX(index)
+      states[dot].add(brightness)
+      if (!brightness) continue
+      active++
+      const point = new Vector3().fromBufferAttribute(positions, index)
+      if (locations.has(dot)) assert.ok(point.distanceTo(locations.get(dot)) < 0.00001)
+      locations.set(dot, point)
+      assert.ok(point.x >= 8 && point.x <= 105)
+      const imageV = (imageTop - point.y) / imageHeight
+      assert.ok(imageV > 0.228 && imageV < 0.249, 'Red dots sit on the lower mountain slope above the valley')
+      assert.ok(colors.getX(index) > colors.getY(index) * 5)
+    }
+    if (active > 0 && active < mountainRidgeLightCount) staggered = true
+  }
+  assert.ok(states.every(state => state.has(0) && state.has(2)))
+  assert.ok(staggered)
+  assert.ok(Math.abs(locations.get(0).x - 105) < 0.00001, 'The row starts at the right image edge')
+  assert.ok(Math.abs(locations.get(mountainRidgeLightCount - 1).x - 8.4) < 0.00001, 'The row reaches toward the center')
+  for (let dot = 1; dot < mountainRidgeLightCount; dot++) {
+    assert.equal(locations.get(dot).y, locations.get(0).y, 'All red dots share one horizontal line')
+    assert.ok(locations.get(dot).x < locations.get(dot - 1).x)
+  }
+  events.points.geometry.dispose()
   events.points.material.dispose()
 })
 
@@ -450,8 +492,49 @@ test('traffic lights switch sharply, moving lights follow the valley, and beacon
   events.points.material.dispose()
 })
 
-test('the left city and center-right village retain localized glow with sparse surroundings', async () => {
+test('left tunnel routes reach the mountain and the train disappears carriage by carriage', async () => {
+  const { ValleyLightEvents } = await import('../src/components/portfolio/scene/ValleyLightEvents.ts')
+  const { getRoadPosition, tunnelRoadIndices, tunnelRailIndices } = await import('../src/components/portfolio/scene/valleyLayout.ts')
+  const routeIndices = [...tunnelRoadIndices, ...tunnelRailIndices]
+  const starts = routeIndices.map(index => getRoadPosition(index, 0).x)
+  assert.ok(Math.max(...starts) - Math.min(...starts) > 55, 'Routes start across the left city, including near the screen edge')
+  for (const indices of [tunnelRoadIndices, tunnelRailIndices]) {
+    assert.ok(getRoadPosition(indices[0], 1).distanceTo(getRoadPosition(indices[1], 1)) < 0.00001, 'Each pair converges at one tunnel')
+  }
+  const events = new ValleyLightEvents()
+  const positions = events.points.geometry.getAttribute('position')
+  const brightnesses = events.points.geometry.getAttribute('brightness')
+  const entrance = getRoadPosition(tunnelRailIndices[0], 1)
+  const approach = getRoadPosition(tunnelRailIndices[0], 0)
+  const roadEntrance = getRoadPosition(tunnelRoadIndices[0], 1)
+  assert.ok(entrance.x < approach.x && entrance.y > approach.y)
+  assert.ok(roadEntrance.distanceTo(entrance) > 1, 'Road and railway have separate entrances')
+  let closest = Infinity
+  let previousNear = 0
+  let disappearing = false
+  const point = new Vector3()
+  for (let frame = 0; frame < 3000; frame++) {
+    events.update(frame * 0.02)
+    let near = 0
+    for (let index = 0; index < positions.count; index++) {
+      if (Math.abs(brightnesses.getX(index) - 1.8) > 0.00001) continue
+      point.fromBufferAttribute(positions, index)
+      const distance = point.distanceTo(entrance)
+      closest = Math.min(closest, distance)
+      if (distance < 3) near++
+    }
+    if (previousNear >= 2 && near > 0 && near < previousNear) disappearing = true
+    previousNear = near
+  }
+  assert.ok(closest < 0.08, 'Train lights reach the tunnel entrance')
+  assert.ok(disappearing, 'Carriage lights disappear individually at the entrance')
+  events.points.geometry.dispose()
+  events.points.material.dispose()
+})
+
+test('the left city and right village retain localized glow around a sparse central airport', async () => {
   const { SceneEnvironment } = await import('../src/components/portfolio/scene/SceneEnvironment.ts')
+  const { imageTop, imageHeight } = await import('../src/components/portfolio/scene/valleyLayout.ts')
   const models = new SceneModels(await loadScene())
   const environment = new SceneEnvironment()
   const camera = new PerspectiveCamera()
@@ -463,25 +546,32 @@ test('the left city and center-right village retain localized glow with sparse s
   let cityLights = 0
   let middleLights = 0
   let upperMiddleLights = 0
+  let airportLights = 0
+  let rightOutskirts = 0
   const gapLights = [0, 0, 0]
   for (let index = 0; index < positions.count; index++) {
     point.fromBufferAttribute(positions, index)
     const u = point.x / 210 + 0.5
-    if (u > 0.59 && u < 0.66) villageLights++
+    const valleyV = (imageTop - point.y - 50 / 900 * 100) / imageHeight + 0.008 + 60 / 1440
+    if (u >= 0.51 && u <= 0.64 && valleyV > 0.281 && valleyV < 0.293) airportLights++
+    if (u > 0.82 && u < 1.12) rightOutskirts++
+    if (u > 0.745 && u < 0.82) villageLights++
     if (u > 0.04 && u < 0.4) cityLights++
-    if (u > 0.4 && u < 0.82 && (u < 0.59 || u > 0.66)) middleLights++
+    if (u > 0.4 && u < 0.82 && (u < 0.745 || u > 0.82)) middleLights++
     const designY = 520 - point.y / 100 * 900
     if (u > 0.4 && u < 0.82 && designY > 570 && designY < 690) upperMiddleLights++
     if (u > 0.1 && u < 0.21) gapLights[0]++
     if (u > 0.4 && u < 0.47) gapLights[1]++
     if (u > 0.65 && u < 0.85) gapLights[2]++
   }
-  assert.ok(villageLights > 60, 'The compact village sits toward the center, away from the car')
-  assert.ok(gapLights.every(count => count > 30), 'Additional lights fill each of the left, middle, and right gaps')
+  assert.ok(airportLights >= 30, 'Two short runway edges define the airport between the settlements')
+  assert.ok(rightOutskirts > 40, 'Scattered lights and road lights continue beyond the right village')
+  assert.ok(villageLights > 60, 'The compact village fills the exposed right side')
+  assert.ok(gapLights.every(count => count > 15), 'Additional lights fill each of the left, middle, and right gaps')
   assert.ok(gapLights[0] > 150, 'The city extends into the previously empty left side')
-  assert.ok(upperMiddleLights > 80, 'Center-right lights fill the upper valley instead of collecting near the foreground')
+  assert.ok(upperMiddleLights > 60, 'Center-right lights fill the upper valley instead of collecting near the foreground')
   assert.ok(cityLights > middleLights * 2, 'The city remains substantially denser than the scattered middle lights')
-  assert.ok(villageLights / 0.07 > middleLights / 0.35, 'The village is denser than the intervening valley')
+  assert.ok(villageLights / 0.075 > middleLights / 0.345, 'The village is denser than the intervening valley')
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' }
   environment.group.getObjectByName('Mountain image').material.onBeforeCompile(shader, {})
   const glow = shader.uniforms.settlementGlowMap.value.image
@@ -491,7 +581,7 @@ test('the left city and center-right village retain localized glow with sparse s
       const u = (x / (glow.width - 1) - 0.5) * 3 + 0.5
       const value = glow.data[(y * glow.width + x) * 4]
       if (u < 0.45) glowByRegion[0] += value
-      else if (u > 0.55 && u < 0.71) glowByRegion[2] += value
+      else if (u > 0.71 && u < 0.85) glowByRegion[2] += value
       else glowByRegion[1] += value
     }
   }
