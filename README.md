@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Metrakon — Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Personal portfolio built with React, TypeScript, Vite, Tailwind CSS, and Three.js.
 
-Currently, two official plugins are available:
+The background is a scroll-driven hillside scene with animated models, valley lights, clouds, and tree interactions. Reduced-motion preferences pause ambient animations.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
+Use Node.js 24 or later.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Checks
+
+```sh
+npm run build
+npm run lint
+npm test
+```
+
+The build checks TypeScript and generates the production site in `dist`. Run `npm run preview` to preview it locally. Scene tests check camera framing, model grounding, lighting placement, and interactions.
+
+## Source and assets
+
+- `src/components/portfolio/` contains the page sections and navigation.
+- `src/components/portfolio/scene/` contains the Three.js scene and shaders.
+- `public/image/scene.png` is the valley backdrop.
+- `public/scene/scene.glb` contains the car, character, tree, and character animation.
+- `public/fonts/` contains Caveat and its license.
