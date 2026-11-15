@@ -2,7 +2,7 @@
 
 Personal portfolio built with React, TypeScript, Vite, Tailwind CSS, and Three.js.
 
-The background is a scroll-driven hillside scene with animated models, valley lights, clouds, and tree interactions. Reduced-motion preferences pause ambient animations.
+
 
 ## Development
 
