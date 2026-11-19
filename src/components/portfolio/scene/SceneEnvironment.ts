@@ -1,45 +1,44 @@
 import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
-  PlaneGeometry, Points, PointsMaterial, Shape, ShapeGeometry, Texture,
+  DoubleSide, Group, Mesh, MeshStandardMaterial,
+  PlaneGeometry, Shape, ShapeGeometry, Texture,
 } from 'three'
-import { hillDetails, hillShape, noise } from './hillGeometry'
+import { hillDetails, hillShape } from './hillGeometry'
 import type { Camera } from './projection'
 import { foregroundColor } from './scenePalette'
 import { createSunsetSky, updateSunsetSky } from './sunsetSky'
 import { createMountainValley } from './mountainValley'
 import { createSceneLighting } from './sceneLighting'
 import { ValleyLightEvents } from './ValleyLightEvents'
+import { SkyLightEvents } from './SkyLightEvents'
+import { createStarField } from './starField'
 import { createGroundSurface } from './foregroundGround'
 import { alignForegroundLighting } from './foregroundLighting'
 
 export class SceneEnvironment {
   readonly group = new Group()
+  readonly night = { value: 0 }
+  private lighting = createSceneLighting()
   private sky = createSunsetSky()
   private terrain = new Group()
   private lightTime = 0
   private lightEvents = new ValleyLightEvents()
-  private starMaterial = new PointsMaterial({ color: '#e4ebf5', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.65, depthWrite: false })
+  private skyEvents = new SkyLightEvents()
+  private stars = createStarField()
 
   constructor(valleyTexture?: Texture) {
-    this.group.add(createSceneLighting())
+    this.group.add(this.lighting.lights)
     const sky = new Mesh(new PlaneGeometry(2, 2), this.sky)
     sky.frustumCulled = false
     sky.renderOrder = -1000
     this.group.add(sky)
 
-    const positions: number[] = []
-    for (let i = 0; i < 160; i++) {
-      positions.push((noise(i + 10) * 2400 - 1200) / 900 * 100, (80 + noise(i + 120) * 2200) / 900 * 100, -100)
-    }
-    const stars = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3)), this.starMaterial)
-    stars.name = 'Stars'
-    stars.renderOrder = -900
-    this.group.add(stars)
+    this.group.add(this.stars)
+    this.group.add(this.skyEvents.group)
 
     this.terrain.name = 'Foreground hill'
     this.group.add(this.terrain)
     this.createTerrain()
-    this.group.add(createMountainValley(valleyTexture), this.lightEvents.points)
+    this.group.add(createMountainValley(valleyTexture, this.night), this.lightEvents.points)
   }
 
   private createTerrain() {
@@ -54,23 +53,30 @@ export class SceneEnvironment {
       })
       outline.closePath()
       const mesh = new Mesh(new ShapeGeometry(outline), new MeshStandardMaterial({ color: foregroundColor, roughness: 1, side: DoubleSide }))
-      alignForegroundLighting(mesh.material, true)
+      alignForegroundLighting(mesh.material, true, this.night)
       mesh.position.z = -depth
       this.terrain.add(mesh)
     }
     const surface = new Mesh(createGroundSurface(), new MeshStandardMaterial({ color: foregroundColor, roughness: 1, side: DoubleSide }))
-    alignForegroundLighting(surface.material, true)
+    alignForegroundLighting(surface.material, true, this.night)
     surface.name = 'Parking surface'
     this.terrain.add(surface)
   }
 
   update(camera: Camera, delta: number, reducedMotion: boolean) {
+    this.night.value = camera.night ?? 0
+    this.lighting.update(this.night.value)
     updateSunsetSky(this.sky, camera, delta, reducedMotion)
-    this.starMaterial.opacity = 0.65 + Math.max(0, Math.min(1, camera.pitch / 1.12)) * 0.2
+    this.skyEvents.update(camera, delta, reducedMotion)
+    this.stars.material.uniforms.opacity.value = 0.65 + Math.max(0, Math.min(1, camera.pitch / 1.12)) * 0.2 + this.night.value * 0.15
     if (!reducedMotion) {
       this.lightTime += Math.min(delta, 0.05)
       this.lightEvents.update(this.lightTime)
     }
+  }
+
+  get hasActiveSkyEvent() {
+    return this.skyEvents.active
   }
 
   dispose() {

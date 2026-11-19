@@ -1,29 +1,40 @@
 import { useEffect, useState } from 'react'
-import { portfolioSections } from '../../portfolioSections'
+import { getSectionScrollPositions, portfolioSections, scrollToPortfolioSection } from '../../portfolioSections'
 
 export function PortfolioHeader() {
   const [activeSection, setActiveSection] = useState('intro')
 
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) setActiveSection(entry.target.id)
-      }
-    }, { rootMargin: '-35% 0px -45% 0px' })
-    for (const section of portfolioSections) {
-      const element = document.getElementById(section.id)
-      if (element) observer.observe(element)
+    let positions = getSectionScrollPositions()
+    const updateActiveSection = () => {
+      const active = portfolioSections.findLast(({ id }) => window.scrollY + 1 >= positions[id])
+      setActiveSection(active?.id ?? 'intro')
     }
-    return () => observer.disconnect()
+    const updatePositions = () => {
+      positions = getSectionScrollPositions()
+      updateActiveSection()
+    }
+    const observer = new ResizeObserver(updatePositions)
+    const main = document.getElementById('portfolio-content')
+    if (main) observer.observe(main)
+    updateActiveSection()
+    window.addEventListener('scroll', updateActiveSection, { passive: true })
+    window.addEventListener('resize', updatePositions)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', updateActiveSection)
+      window.removeEventListener('resize', updatePositions)
+    }
   }, [])
 
   return (
     <header className="portfolio-header">
-      <a className="wordmark" href="#intro" aria-label="Metrakon, home">M<span>·</span></a>
       <nav aria-label="Main" className="portfolio-nav">
-        {portfolioSections.map(({ id, label }) => (
-          <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined}>{label}</a>
+        {portfolioSections.filter(({ id }) => id !== 'intro').map(({ id, label }) => (
+          <button className="portfolio-nav-item" key={id} type="button" onClick={() => scrollToPortfolioSection(id)} aria-current={activeSection === id ? 'location' : undefined}>{id === 'projects' ? 'Work' : label}</button>
         ))}
+        <button className="resume-button" type="button" disabled>Resume</button>
       </nav>
     </header>
   )

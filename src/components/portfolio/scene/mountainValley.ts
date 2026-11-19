@@ -129,7 +129,7 @@ function createVillageLights() {
   return { lights, settlementLightCount }
 }
 
-export function createMountainValley(texture = new Texture()) {
+export function createMountainValley(texture = new Texture(), night = { value: 0 }) {
   const group = new Group()
   group.name = 'Mountain valley'
   texture.wrapS = MirroredRepeatWrapping
@@ -150,6 +150,7 @@ export function createMountainValley(texture = new Texture()) {
     shader.uniforms.settlementGlowMap = { value: glowMap }
     shader.uniforms.sunTint = { value: new Color(sunColor) }
     shader.uniforms.sunColumn = { value: sunPosition.x / imageWidth + 0.5 }
+    shader.uniforms.sceneNight = night
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
       #include <common>
       uniform vec3 hazeColor;
@@ -158,6 +159,7 @@ export function createMountainValley(texture = new Texture()) {
       uniform sampler2D settlementGlowMap;
       uniform vec3 sunTint;
       uniform float sunColumn;
+      uniform float sceneNight;
     `).replace('#include <map_fragment>', `
       #include <map_fragment>
       #ifdef USE_MAP
@@ -180,8 +182,8 @@ export function createMountainValley(texture = new Texture()) {
         }
         float sunDistance = vMapUv.x - sunColumn;
         float ridgeWarmth = exp(-sunDistance * sunDistance / 0.018);
-        vec3 ridgeColor = mix(hazeColor * 0.65, sunTint * 0.7, ridgeWarmth * 0.75);
-        float hazeOpacity = ridgeHaze * (0.22 + ridgeWarmth * 0.28);
+        vec3 ridgeColor = mix(hazeColor * mix(0.65, 0.4, sceneNight), sunTint * 0.7, ridgeWarmth * 0.75 * (1.0 - sceneNight));
+        float hazeOpacity = ridgeHaze * (0.22 + ridgeWarmth * 0.28 * (1.0 - sceneNight));
         float combinedAlpha = originalAlpha + hazeOpacity * (1.0 - originalAlpha);
         float ridgeBlend = hazeOpacity / max(combinedAlpha, 0.001);
         float ridgeLow = 0.0;
@@ -202,7 +204,8 @@ export function createMountainValley(texture = new Texture()) {
         float sunlightPath = exp(-pathDistance * pathDistance * 1.7) * pathVariation;
         sunlightPath *= (1.0 - smoothstep(sunRidge - 0.035, sunRidge + 0.015, vMapUv.y)) * exp(-valleyDepth * 4.0);
         vec3 valleyColor = mix(surface, hazeColor * 0.6, distanceHaze * 0.12);
-        valleyColor += sunTint * sunlightPath * (0.035 + luminance * 0.38);
+        valleyColor *= mix(1.0, 0.72, sceneNight);
+        valleyColor += sunTint * sunlightPath * (0.035 + luminance * 0.38) * (1.0 - sceneNight);
         valleyColor += glowColor * settlementSpill;
         diffuseColor.rgb = mix(valleyColor, ridgeColor, ridgeBlend);
         diffuseColor.a = combinedAlpha;
@@ -212,7 +215,7 @@ export function createMountainValley(texture = new Texture()) {
   material.customProgramCacheKey = () => 'valley-atmosphere-sun-path'
   const geometry = new PlaneGeometry(backdropWidth, imageHeight)
   const uv = geometry.getAttribute('uv')
-  for (let index = 0; index < uv.count; index++) uv.setX(index, (uv.getX(index) - 0.5) * 3 + 0.5)
+  for (let index = 0; index < uv.count; index++) uv.setX(index, (uv.getX(index) - 0.5) * backdropWidth / imageWidth + 0.5)
   const backdrop = new Mesh(geometry, material)
   backdrop.name = 'Mountain image'
   backdrop.position.set(0, imageTop - imageHeight / 2, -imageDepth)

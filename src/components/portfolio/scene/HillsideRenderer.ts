@@ -17,6 +17,7 @@ export class HillsideRenderer {
   private frustum = new Frustum()
   private controller = new AbortController()
   private disposed = false
+  private valleyTextureLoaded = false
   private dirty = true
   private lastPose = ''
   private lastSkyFrame = 0
@@ -28,7 +29,9 @@ export class HillsideRenderer {
     this.renderer.toneMappingExposure = 1.05
     this.renderer.setClearColor('#0b1b35')
     const valleyTexture = new TextureLoader().load('/image/scene.png', () => {
-      if (!this.disposed) this.dirty = true
+      if (this.disposed) return
+      this.valleyTextureLoaded = true
+      this.dirty = true
     }, undefined, onFailure)
     valleyTexture.colorSpace = SRGBColorSpace
     this.environment = new SceneEnvironment(valleyTexture)
@@ -44,7 +47,7 @@ export class HillsideRenderer {
     const bytes = await response.arrayBuffer()
     if (this.disposed) return
     const gltf = await new GLTFLoader().parseAsync(bytes, '/scene/')
-    const models = new SceneModels(gltf)
+    const models = new SceneModels(gltf, this.environment.night)
     if (this.disposed) {
       this.disposeGeometry(models.group)
       models.dispose()
@@ -53,6 +56,10 @@ export class HillsideRenderer {
     this.models = models
     this.scene.add(models.group)
     this.dirty = true
+  }
+
+  get loadProgress() {
+    return 20 + (this.valleyTextureLoaded ? 30 : 0) + (this.models ? 30 : 0)
   }
 
   resize(width: number, height: number) {
@@ -66,19 +73,21 @@ export class HillsideRenderer {
     this.projection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
     this.frustum.setFromProjectionMatrix(this.projection)
     const visible = this.models?.isVisible(this.frustum) ?? false
-    const pose = `${camera.pitch.toFixed(5)},${camera.yaw.toFixed(5)},${camera.pointer.x.toFixed(3)},${camera.pointer.y.toFixed(3)},${reducedMotion}`
+    const pose = `${[camera.pitch, camera.yaw, camera.night ?? 0, camera.sunVisibility ?? 1, camera.pointer.x, camera.pointer.y, camera.motion?.roll ?? 0, camera.motion?.x ?? 0, camera.motion?.y ?? 0, camera.motion?.z ?? 0].map(value => value.toFixed(5)).join(',')},${reducedMotion}`
     if (visible) {
       if (!reducedMotion) this.models?.updateTreeHover(pointer, this.projection)
       this.models?.update(delta, reducedMotion)
     }
     this.environment.update(camera, delta, reducedMotion)
-    const animateSky = !reducedMotion && time - this.lastSkyFrame >= 1 / 30
+    const animateSky = !reducedMotion && (this.environment.hasActiveSkyEvent || time - this.lastSkyFrame >= 1 / 30)
     if (this.dirty || pose !== this.lastPose || visible && !reducedMotion || animateSky) {
       this.renderer.render(this.scene, this.camera)
       this.dirty = false
       this.lastPose = pose
       this.lastSkyFrame = time
+      return this.valleyTextureLoaded && this.models !== undefined
     }
+    return false
   }
 
   private disposeGeometry(root: Object3D) {

@@ -1,13 +1,18 @@
 import {
-  Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat,
-  ShaderMaterial, Vector2, Vector3, Vector4,
+  Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, PerspectiveCamera, RepeatWrapping, RGBAFormat,
+  ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { noise } from './hillGeometry'
-import { project, type Camera } from './projection'
-import { dawnRoseColor, hazeColor, horizonColor, shadowColor, skyColor, skyMidColor, skyUpperColor, sunColor, sunCoreColor, zenithColor } from './scenePalette'
-import { sunAnchor, sunDepth, sunPosition } from './sceneLighting'
+import type { Camera } from './projection'
+import { dawnRoseColor, hazeColor, horizonColor, moonColor, nightSkyColor, shadowColor, skyColor, skyMidColor, skyUpperColor, sunColor, sunCoreColor, zenithColor } from './scenePalette'
+import { moonPosition, sunPosition } from './sceneLighting'
+import { updateSceneCamera } from './sceneCamera'
 import { getSceneFrame, getScenePitch } from './sceneFraming'
 import { imageVerticalOffset } from './valleyLayout'
+
+const skyCamera = new PerspectiveCamera()
+const projectedSun = new Vector3()
+const projectedMoon = new Vector3()
 
 function createCloudTexture() {
   const width = 512
@@ -70,9 +75,14 @@ export function createSunsetSky() {
       horizonColor: { value: new Color(horizonColor) },
       dawnRoseColor: { value: new Color(dawnRoseColor) },
       sunDirection: { value: sunPosition.clone().normalize() },
-      viewRotation: { value: new Vector4(1, 0, 1, 0) },
+      viewRotation: { value: new Matrix3() },
       resolution: { value: new Vector2(1600, 1000) },
       sun: { value: new Vector3(0.64375, 0.492, 0.014) },
+      moon: { value: new Vector3() },
+      moonColor: { value: new Color(moonColor) },
+      nightSkyColor: { value: new Color(nightSkyColor) },
+      sceneNight: { value: 0 },
+      sunVisibility: { value: 1 },
       frame: { value: new Vector3(0.5625, 0.9, 0.48) },
     },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
@@ -80,9 +90,14 @@ export function createSunsetSky() {
       varying vec2 vUv;
       uniform sampler2D cloudMap;
       uniform float cloudTime;
-      uniform vec4 viewRotation;
+      uniform mat3 viewRotation;
       uniform vec2 resolution;
       uniform vec3 sun;
+      uniform vec3 moon;
+      uniform vec3 moonColor;
+      uniform vec3 nightSkyColor;
+      uniform float sceneNight;
+      uniform float sunVisibility;
       uniform vec3 frame;
       uniform vec3 hazeColor;
       uniform float hazeSlope;
@@ -109,9 +124,7 @@ export function createSunsetSky() {
 
       void main() {
         vec3 ray = vec3((vUv.x - 0.5) / frame.x, (vUv.y - frame.z) / frame.y, -1.0);
-        float y = ray.y * viewRotation.x - ray.z * viewRotation.y;
-        float z = ray.y * viewRotation.y + ray.z * viewRotation.x;
-        vec3 direction = normalize(vec3(ray.x * viewRotation.z - z * viewRotation.w, y, ray.x * viewRotation.w + z * viewRotation.z));
+        vec3 direction = normalize(viewRotation * ray);
         float elevation = max(direction.y, 0.0);
         vec3 color = mix(skyColor, zenithColor, smoothstep(0.0, 0.45, elevation));
         color = mix(color, zenithColor * 0.45, smoothstep(0.35, 1.0, elevation));
@@ -137,15 +150,26 @@ export function createSunsetSky() {
         color = mix(color, coolHaze, coolLayer * 0.18);
         color = mix(color, dawnRoseColor, roseLayer * layerSoftness * 0.32);
         color = mix(color, amberColor, amberLayer * layerSoftness * (0.5 + warmFocus * 0.12));
+        vec3 nightGradient = nightSkyColor * mix(1.35, 0.55, smoothstep(0.0, 0.65, elevation));
+        color = mix(color, nightGradient, sceneNight);
 
         vec2 sunOffset = (vUv - sun.xy) * vec2(resolution.x / resolution.y, 1.0);
         float distanceToSun = length(sunOffset);
         float solarRadius = distanceToSun / max(sun.z, 0.00001);
-        color += sunColor * (exp(-solarRadius * solarRadius / 8.0) * 0.06 + exp(-solarRadius * solarRadius / 200.0) * 0.035);
+        float visibleSun = sunVisibility * (1.0 - sceneNight);
+        color += sunColor * (exp(-solarRadius * solarRadius / 8.0) * 0.06 + exp(-solarRadius * solarRadius / 200.0) * 0.035) * visibleSun;
         float edgeWidth = max(fwidth(solarRadius) * 0.75, 0.025);
         float disc = 1.0 - smoothstep(1.0 - edgeWidth, 1.0 + edgeWidth, solarRadius);
-        color += sunCoreColor * exp(-solarRadius * solarRadius / 1.8) * 0.22;
-        color = mix(color, sunCoreColor * 2.6, disc);
+        color += sunCoreColor * exp(-solarRadius * solarRadius / 1.8) * 0.22 * visibleSun;
+        color = mix(color, sunCoreColor * 2.6, disc * visibleSun);
+
+        vec2 moonOffset = (vUv - moon.xy) * vec2(resolution.x / resolution.y, 1.0) / max(moon.z, 0.00001);
+        float lunarRadius = length(moonOffset);
+        float lunarEdge = max(fwidth(lunarRadius) * 0.75, 0.025);
+        float lunarDisc = 1.0 - smoothstep(1.0 - lunarEdge, 1.0 + lunarEdge, lunarRadius);
+        float lunarShading = 1.0 - 0.22 * exp(-dot(moonOffset + vec2(0.24, -0.12), moonOffset + vec2(0.24, -0.12)) * 5.0);
+        color += moonColor * exp(-lunarRadius * lunarRadius / 18.0) * 0.045 * sceneNight;
+        color = mix(color, moonColor * lunarShading * 1.45, lunarDisc * sceneNight);
 
         vec2 skyDome = direction.xz / (1.0 + elevation);
         vec2 nearUv = skyDome * vec2(0.85, 1.35) + vec2(0.23 + cloudTime * 0.004, 0.41 + cloudTime * 0.0003);
@@ -157,8 +181,8 @@ export function createSunsetSky() {
         vec3 nearSmokeColor = mix(shadowColor, skyMidColor, 0.35) * 0.6;
         float horizonTint = warmFocus * (1.0 - smoothstep(0.2, 0.5, elevation));
         nearSmokeColor = mix(nearSmokeColor, dawnRoseColor * 0.35, horizonTint * 0.15);
-        color = mix(color, distantSmokeColor, farSmoke * smokeVisibility * 0.24);
-        color = mix(color, nearSmokeColor, nearSmoke * smokeVisibility * 0.38);
+        color = mix(color, mix(distantSmokeColor, nightSkyColor, sceneNight), farSmoke * smokeVisibility * 0.24);
+        color = mix(color, mix(nearSmokeColor, nightSkyColor * 0.7, sceneNight), nearSmoke * smokeVisibility * 0.38);
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -170,10 +194,15 @@ export function createSunsetSky() {
 export function updateSunsetSky(material: ShaderMaterial, camera: Camera, delta: number, reducedMotion: boolean) {
   const frame = getSceneFrame(camera.width, camera.height)
   const pitch = getScenePitch(camera.pitch, camera.width, camera.height)
-  material.uniforms.viewRotation.value.set(Math.cos(pitch), Math.sin(pitch), Math.cos(camera.yaw), Math.sin(camera.yaw))
+  updateSceneCamera(skyCamera, camera)
+  material.uniforms.viewRotation.value.setFromMatrix4(skyCamera.matrixWorld)
   material.uniforms.frame.value.set(frame.focal / camera.width, frame.focal / camera.height, 1 - frame.originY / camera.height)
   material.uniforms.resolution.value.set(camera.width, camera.height)
-  const center = project(sunAnchor, sunDepth, camera)
-  material.uniforms.sun.value.set(center.x / camera.width, 1 - center.y / camera.height, 14 * frame.scale / camera.height / Math.max(0.3, Math.cos(pitch)))
+  const center = projectedSun.copy(sunPosition).project(skyCamera)
+  material.uniforms.sun.value.set((center.x + 1) / 2, (center.y + 1) / 2, 14 * frame.scale / camera.height / Math.max(0.3, Math.cos(pitch)))
+  const lunarCenter = projectedMoon.copy(moonPosition).project(skyCamera)
+  material.uniforms.moon.value.set((lunarCenter.x + 1) / 2, (lunarCenter.y + 1) / 2, 12 * frame.scale / camera.height / Math.max(0.3, Math.cos(pitch)))
+  material.uniforms.sceneNight.value = camera.night ?? 0
+  material.uniforms.sunVisibility.value = (camera.night ?? 0) > 0 ? 0 : camera.sunVisibility ?? 1
   if (!reducedMotion) material.uniforms.cloudTime.value += Math.min(delta, 0.05)
 }

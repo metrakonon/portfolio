@@ -31,7 +31,7 @@ export class SceneModels {
   private leafGeometry: ShapeGeometry
   private leafMaterial = new MeshStandardMaterial({ color: '#b48152', emissive: '#704326', emissiveIntensity: 0.3, roughness: 0.95, side: DoubleSide })
 
-  constructor(gltf: GLTF) {
+  constructor(gltf: GLTF, night = { value: 0 }) {
     this.animationRoot = gltf.scene
     this.mixer = new AnimationMixer(gltf.scene)
     const animation = gltf.animations.find(clip => clip.tracks.some(track => {
@@ -45,7 +45,7 @@ export class SceneModels {
       if (!(object instanceof Mesh)) return
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       for (const material of materials) {
-        if (material instanceof MeshStandardMaterial && !material.name.startsWith('Tree_') && !this.resources.has(material)) alignForegroundLighting(material)
+        if (material instanceof MeshStandardMaterial && !material.name.startsWith('Tree_') && !this.resources.has(material)) alignForegroundLighting(material, false, night)
         this.resources.add(material)
         for (const value of Object.values(material)) if (value && typeof value === 'object' && 'isTexture' in value) this.textures.add(value as Texture)
       }
@@ -119,7 +119,7 @@ export class SceneModels {
       object.material = material
       this.resources.add(material)
       this.addWind(object, material, foliage)
-      alignForegroundLighting(material)
+      alignForegroundLighting(material, false, night)
       if (foliage) {
         this.foliageMeshes.push(object)
       }

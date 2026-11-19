@@ -34,11 +34,11 @@ const bonePose = root => {
   return pose
 }
 
-test('GPU camera preserves the existing projected scroll path', () => {
+test('GPU and helper projections agree along the section camera path', () => {
   const gpu = new PerspectiveCamera()
   for (const [width, height] of [[375, 812], [1600, 1000], [2560, 1080]]) {
     for (const scroll of [0, 500, 1000, 2100, 3200]) {
-      const state = { width, height, ...getCameraPose(scroll, { about: 1000, contact: 3200 }), pointer: { x: 0, y: 0 } }
+      const state = { width, height, ...getCameraPose(scroll, { about: 1000, projects: 2100, contact: 3200 }), pointer: { x: 0, y: 0 } }
       updateSceneCamera(gpu, state)
       for (const point of [{ x: 150, y: 300 }, { x: 800, y: 520 }, { x: 1300, y: 650 }]) {
         const depth = 5
@@ -157,6 +157,51 @@ test('shared sun lighting matches the sky source and leaves the foreground hill 
   assert.equal(fill.groundColor.getHexString(), shadowColor.slice(1))
   assert.ok(sun.intensity > fill.intensity)
   for (const hill of environment.group.getObjectByName('Foreground hill').children) assert.ok(hill.material.isMeshStandardMaterial)
+  environment.dispose()
+  environment.group.traverse(object => {
+    object.geometry?.dispose()
+    object.material?.dispose()
+  })
+})
+
+test('Contact brings the moon into view and reversibly replaces sunlight', async () => {
+  const { SceneEnvironment } = await import('../src/components/portfolio/scene/SceneEnvironment.ts')
+  const { createSunsetSky, updateSunsetSky } = await import('../src/components/portfolio/scene/sunsetSky.ts')
+  const environment = new SceneEnvironment()
+  const sky = createSunsetSky()
+  const sun = environment.group.getObjectByName('Sun light')
+  const moon = environment.group.getObjectByName('Moon light')
+  const fill = environment.group.getObjectByName('Sky fill')
+  const anchors = { about: 1000, projects: 2100, contact: 3200 }
+  const work = getCameraPose(anchors.projects, anchors)
+  const contact = getCameraPose(anchors.contact, anchors)
+  const midpoint = getCameraPose(2749, anchors)
+  assert.ok(contact.pitch < work.pitch)
+  assert.equal(getCameraPose(anchors.about, anchors).sunVisibility, 1)
+  assert.equal(work.sunVisibility, 0)
+  assert.equal(midpoint.sunVisibility, 0)
+  assert.equal(work.night, 0)
+  assert.ok(midpoint.night > 0 && midpoint.night < 1)
+  assert.equal(contact.night, 1)
+  assert.equal(getCameraPose(2749, anchors, true).night, 0)
+  assert.equal(getCameraPose(anchors.contact, anchors, true).night, 1)
+
+  for (const [width, height] of [[375, 812], [1600, 1000], [2560, 1080]]) {
+    const camera = { width, height, ...contact, pointer: { x: 0, y: 0 } }
+    updateSunsetSky(sky, camera, 0, false)
+    const { x, y, z: radius } = sky.uniforms.moon.value
+    assert.ok(x > radius && x < 1 - radius && y > radius && y < 1 - radius)
+    assert.equal(sky.uniforms.sceneNight.value, 1)
+    environment.update(camera, 0, true)
+    assert.equal(sun.intensity, 0)
+    assert.ok(moon.intensity > 0 && moon.intensity < 2.4)
+    assert.ok(fill.intensity < 0.4)
+    environment.update({ ...camera, ...work }, 0, true)
+    assert.equal(sun.intensity, 2.4)
+    assert.equal(moon.intensity, 0)
+  }
+  sky.uniforms.cloudMap.value.dispose()
+  sky.dispose()
   environment.dispose()
   environment.group.traverse(object => {
     object.geometry?.dispose()
@@ -316,7 +361,7 @@ test('wide viewports have lights in the extended scenery at both screen edges', 
 test('settlement glow follows dense light patches while preserving gaps and ignoring isolated dots', async () => {
   const { BufferGeometry, Float32BufferAttribute } = await import('three')
   const { createSettlementGlow } = await import('../src/components/portfolio/scene/settlementGlow.ts')
-  const { imageWidth, imageHeight, imageTop } = await import('../src/components/portfolio/scene/valleyLayout.ts')
+  const { imageWidth, imageHeight, imageTop, backdropWidth } = await import('../src/components/portfolio/scene/valleyLayout.ts')
   const positions = []
   const add = (u, v) => positions.push((u - 0.5) * imageWidth, imageTop - (1 - v) * imageHeight, -100)
   for (const [u, v] of [[0.25, 0.75], [0.35, 0.75], [0.55, 0.73], [-0.1, 0.75]]) {
@@ -326,7 +371,7 @@ test('settlement glow follows dense light patches while preserving gaps and igno
   const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
   const texture = createSettlementGlow(geometry, geometry.getAttribute('position').count)
   const { data, width, height } = texture.image
-  const sample = (u, v, channel = 0) => data[(Math.round(v * (height - 1)) * width + Math.round(((u - 0.5) / 3 + 0.5) * (width - 1))) * 4 + channel]
+  const sample = (u, v, channel = 0) => data[(Math.round(v * (height - 1)) * width + Math.round(((u - 0.5) * imageWidth / backdropWidth + 0.5) * (width - 1))) * 4 + channel]
   const patch = sample(0.25, 0.75)
   assert.ok(patch > 20, 'A dense neighborhood creates a soft local glow')
   assert.ok(sample(0.35, 0.75) > patch * 0.5 && sample(0.55, 0.73) > patch * 0.5, 'Separate neighborhoods retain their own glow')
@@ -534,7 +579,7 @@ test('left tunnel routes reach the mountain and the train disappears carriage by
 
 test('the left city and right village retain localized glow around a sparse central airport', async () => {
   const { SceneEnvironment } = await import('../src/components/portfolio/scene/SceneEnvironment.ts')
-  const { imageTop, imageHeight } = await import('../src/components/portfolio/scene/valleyLayout.ts')
+  const { imageTop, imageHeight, imageWidth, backdropWidth } = await import('../src/components/portfolio/scene/valleyLayout.ts')
   const models = new SceneModels(await loadScene())
   const environment = new SceneEnvironment()
   const camera = new PerspectiveCamera()
@@ -578,7 +623,7 @@ test('the left city and right village retain localized glow around a sparse cent
   const glowByRegion = [0, 0, 0]
   for (let y = 0; y < glow.height; y++) {
     for (let x = 0; x < glow.width; x++) {
-      const u = (x / (glow.width - 1) - 0.5) * 3 + 0.5
+      const u = (x / (glow.width - 1) - 0.5) * backdropWidth / imageWidth + 0.5
       const value = glow.data[(y * glow.width + x) * 4]
       if (u < 0.45) glowByRegion[0] += value
       else if (u > 0.71 && u < 0.85) glowByRegion[2] += value
@@ -835,4 +880,249 @@ test('whole-scene framing keeps proportions and relative ground anchors through 
     reference ??= relative.clone()
     assert.ok(relative.distanceTo(reference) < 0.00001, 'Both anchors scale together without drifting')
   }
+})
+
+test('frequent bright meteor trails run independently of satellites and stop for reduced motion', async () => {
+  const { SkyLightEvents } = await import('../src/components/portfolio/scene/SkyLightEvents.ts')
+  for (const [width, height, pitch] of [[1600, 1000, 0], [375, 812, 0], [1600, 1000, 1.12]]) {
+    const events = new SkyLightEvents()
+    const points = events.group.getObjectByName('Shooting star')
+    const satellite = events.group.getObjectByName('Satellite')
+    let passes = 0
+    let wasActive = false
+    let overlapping = false
+    const uniforms = points.material.uniforms
+    const camera = { width, height, pitch, yaw: 0.16, pointer: { x: 0, y: 0 } }
+    const projection = new PerspectiveCamera()
+    updateSceneCamera(projection, camera)
+    let firstMeteorTime = Infinity
+    let meteorFrames = 0
+    let satelliteFrames = 0
+    let quietFrames = 0
+    let previous = undefined
+    let movement = false
+    for (let frame = 0; frame < 1000; frame++) {
+      events.update(camera, 0.05, false)
+      const satelliteActive = satellite.visible && satellite.geometry.getAttribute('brightness').getX(0) > 0
+      if (satelliteActive) satelliteFrames++
+      if (points.visible && !wasActive) passes++
+      wasActive = points.visible
+      if (satelliteActive && points.visible) overlapping = true
+      if (!points.visible) {
+        quietFrames++
+        previous = undefined
+        continue
+      }
+      const active = uniforms.strength.value > 0
+      if (active) {
+        meteorFrames++
+        firstMeteorTime = Math.min(firstMeteorTime, (frame + 1) * 0.05)
+      }
+      if (!active) continue
+      const point = uniforms.head.value.clone()
+      if (previous && point.distanceTo(previous) > 0.001) movement = true
+      previous = point.clone()
+      point.project(projection)
+      if (pitch === 0 && active) assert.ok(point.y > 0.6, 'Intro shooting stars stay high above the mountain line')
+      assert.ok(Math.abs(point.x) < 1 && point.y > 0.25 && point.y < 0.9, 'Effects remain in the visible sky')
+    }
+    assert.ok(firstMeteorTime < 2.5, 'A shooting star appears shortly after opening the intro')
+    assert.ok(meteorFrames > 0 && meteorFrames < 400, 'Shooting stars are brief')
+    assert.ok(passes >= 2 && passes <= 5, 'Shooting stars remain occasional throughout the first fifty seconds')
+    assert.ok(overlapping, 'Satellite passes do not block shooting stars')
+    assert.ok(satelliteFrames > 200, 'Satellites travel slowly as one dot')
+    assert.ok(quietFrames > 300, 'Sky effects leave quiet intervals')
+    assert.ok(movement)
+    const snapshot = [uniforms.head.value.toArray(), uniforms.tail.value.toArray(), uniforms.strength.value]
+    for (let frame = 0; frame < 120; frame++) events.update(camera, 0.05, true)
+    assert.equal(events.group.visible, false)
+    assert.deepEqual([uniforms.head.value.toArray(), uniforms.tail.value.toArray(), uniforms.strength.value], snapshot)
+    events.update(camera, 0.05, false)
+    assert.equal(events.group.visible, true)
+    points.geometry.dispose()
+    points.material.dispose()
+    satellite.geometry.dispose()
+    satellite.material.dispose()
+  }
+})
+
+test('star field covers the About sky and every corner across viewport sizes', async () => {
+  const { createStarField } = await import('../src/components/portfolio/scene/starField.ts')
+  const stars = createStarField()
+  const positions = stars.geometry.getAttribute('position')
+  assert.ok(positions.count > 4000)
+  assert.ok(new Set(stars.geometry.getAttribute('starSize').array).size > 100)
+  assert.ok(new Set(stars.geometry.getAttribute('brightness').array).size > 100)
+  const camera = new PerspectiveCamera()
+  const point = new Vector3()
+  for (const [width, height] of [[375, 812], [1600, 1000], [3440, 1440]]) {
+    for (const yaw of [0, 0.16]) {
+      updateSceneCamera(camera, { width, height, pitch: 1.12, yaw, pointer: { x: 0, y: 0 } })
+      const cells = Array(9).fill(0)
+      for (let index = 0; index < positions.count; index++) {
+        point.fromBufferAttribute(positions, index).applyMatrix4(camera.matrixWorldInverse)
+        if (point.z >= 0) continue
+        point.applyMatrix4(camera.projectionMatrix)
+        if (Math.abs(point.x) >= 1 || Math.abs(point.y) >= 1) continue
+        const column = Math.floor((point.x + 1) / 2 * 3)
+        const row = Math.floor((point.y + 1) / 2 * 3)
+        cells[row * 3 + column]++
+      }
+      assert.ok(cells.every(count => count >= 3), `Stars fill all nine sky regions at ${width}px and yaw ${yaw}: ${cells}`)
+    }
+  }
+  stars.geometry.dispose()
+  stars.material.dispose()
+})
+
+test('shooting star streak grows, tapers away, and fades smoothly within one pass', async () => {
+  const { ShootingStar } = await import('../src/components/portfolio/scene/ShootingStar.ts')
+  const event = new ShootingStar()
+  const streak = event.group.getObjectByName('Shooting star')
+  const uniforms = streak.material.uniforms
+  const camera = { width: 1600, height: 1000, pitch: 0, yaw: 0, pointer: { x: 0, y: 0 } }
+  const strengths = []
+  const lengths = []
+  for (let frame = 0; frame < 180; frame++) {
+    event.update(camera, 1 / 60, false)
+    if (!streak.visible) continue
+    strengths.push(uniforms.strength.value)
+    lengths.push(uniforms.head.value.distanceTo(uniforms.tail.value))
+  }
+  assert.ok(strengths.length > 30 && strengths.length < 80, 'The pass lasts around one second')
+  assert.ok(strengths[0] < 0.01 && strengths.at(-1) < 0.2)
+  assert.ok(Math.max(...strengths) > 0.95)
+  assert.ok(strengths.every((value, index) => !index || Math.abs(value - strengths[index - 1]) < 0.2), 'Brightness changes continuously')
+  assert.ok(lengths[0] < 0.01 && lengths.at(-1) < Math.max(...lengths) * 0.25, 'The streak grows and then contracts')
+  assert.equal(streak.visible, false)
+  assert.equal(uniforms.strength.value, 0)
+  streak.geometry.dispose()
+  streak.material.dispose()
+})
+
+test('active sky events request continuous frames and reduced motion disables the request', async () => {
+  const { SceneEnvironment } = await import('../src/components/portfolio/scene/SceneEnvironment.ts')
+  const environment = new SceneEnvironment()
+  const camera = { width: 1600, height: 1000, pitch: 1.12, yaw: 0, pointer: { x: 0, y: 0 } }
+  assert.equal(environment.hasActiveSkyEvent, false)
+  for (let frame = 0; frame < 80; frame++) environment.update(camera, 1 / 60, false)
+  assert.equal(environment.hasActiveSkyEvent, true, 'The shooting star requests full frame rate even when the foreground is out of view')
+  environment.update(camera, 1 / 60, true)
+  assert.equal(environment.hasActiveSkyEvent, false)
+  environment.update(camera, 1 / 60, false)
+  assert.equal(environment.hasActiveSkyEvent, true)
+  for (let frame = 0; frame < 120; frame++) environment.update(camera, 1 / 60, false)
+  assert.equal(environment.hasActiveSkyEvent, false, 'The sky returns to its idle cadence between passes')
+  environment.dispose()
+  environment.group.traverse(object => {
+    object.geometry?.dispose()
+    object.material?.dispose()
+  })
+})
+
+test('section camera poses are distinct, hold while reading, and settle without sway', () => {
+  const anchors = { about: 1000, projects: 2100, contact: 3200 }
+  const stops = [0, anchors.about, anchors.projects, anchors.contact]
+  const poses = stops.map(scroll => getCameraPose(scroll, anchors))
+  assert.equal(new Set(poses.map(pose => `${pose.pitch},${pose.yaw}`)).size, 4)
+  for (let index = 0; index < stops.length; index++) {
+    const pose = poses[index]
+    assert.ok(Math.abs(pose.motion.roll) < 0.000001)
+    const reading = getCameraPose(stops[index] + (index === 0 ? 20 : 150), anchors)
+    assert.ok(Math.abs(pose.pitch - reading.pitch) < 0.000001)
+    assert.ok(Math.abs(pose.yaw - reading.yaw) < 0.000001)
+    assert.deepEqual(pose.motion, reading.motion)
+  }
+  for (let index = 0; index < stops.length - 1; index++) {
+    const middle = stops[index] + (stops[index + 1] - stops[index]) * 0.59
+    const moving = getCameraPose(middle, anchors)
+    assert.ok(Math.abs(moving.motion.roll) > 0.005)
+    assert.ok(Math.abs(moving.motion.x - poses[index].motion.x) > 0.02)
+    const reduced = getCameraPose(middle, anchors, true)
+    assert.deepEqual(reduced.motion, { roll: 0, x: 0, y: 0, z: 0 })
+    assert.equal(reduced.pitch, index === stops.length - 2 ? poses[index].pitch : moving.pitch)
+  }
+  for (let scroll = 1; scroll <= anchors.contact; scroll++) {
+    const before = getCameraPose(scroll - 1, anchors)
+    const after = getCameraPose(scroll, anchors)
+    assert.ok(Math.abs(after.pitch - before.pitch) < 0.004)
+    assert.ok(Math.abs(after.yaw - before.yaw) < 0.001)
+    assert.ok(Math.abs(after.motion.roll - before.motion.roll) < 0.0002)
+  }
+})
+
+test('pointer motion adds restrained mirrored rotation and keeps sky and sun aligned', async () => {
+  const { createSunsetSky, updateSunsetSky } = await import('../src/components/portfolio/scene/sunsetSky.ts')
+  const { sunPosition } = await import('../src/components/portfolio/scene/sceneLighting.ts')
+  const sky = createSunsetSky()
+  const projection = new PerspectiveCamera()
+  const anchors = { about: 1000, projects: 2100, contact: 3200 }
+  for (const [width, height] of [[375, 812], [1600, 1000], [3840, 1080]]) {
+    for (const scroll of [0, 590, 1000, 1649, 2100, 2749, 3200]) {
+      for (const x of [-1, 0, 1]) {
+        const camera = { width, height, ...getCameraPose(scroll, anchors), pointer: { x, y: x * 0.5 } }
+        updateSceneCamera(projection, camera)
+        assert.ok(Math.abs(projection.rotation.z) < 0.018)
+        updateSunsetSky(sky, camera, 1 / 60, false)
+        const expected = sunPosition.clone().project(projection)
+        assert.ok(Math.abs(sky.uniforms.sun.value.x - (expected.x + 1) / 2) < 0.00001)
+        assert.ok(Math.abs(sky.uniforms.sun.value.y - (expected.y + 1) / 2) < 0.00001)
+        const rotation = sky.uniforms.viewRotation.value.elements
+        assert.ok(Math.abs(rotation[0] - projection.matrixWorld.elements[0]) < 0.00001)
+        assert.ok(Math.abs(rotation[4] - projection.matrixWorld.elements[5]) < 0.00001)
+      }
+    }
+  }
+  sky.uniforms.cloudMap.value.dispose()
+  sky.dispose()
+})
+
+test('camera reaches Contact when Work and Contact share the bottom scroll position', () => {
+  const anchors = { about: 900, projects: 1400, contact: 1800 }
+  const contactPose = getCameraPose(anchors.contact, anchors)
+
+  assert.deepEqual(getCameraPose(1400, { ...anchors, contact: 1400 }), contactPose)
+})
+
+test('camera physically travels between sections and holds position while reading', () => {
+  const anchors = { about: 1000, projects: 2100, contact: 3200 }
+  const camera = new PerspectiveCamera()
+  let previous = new Vector3()
+  for (const scroll of [0, 1000, 2100, 3200]) {
+    const pose = getCameraPose(scroll, anchors)
+    const state = { width: 1600, height: 1000, ...pose, pointer: { x: 0, y: 0 } }
+    updateSceneCamera(camera, state)
+    if (scroll > 0) {
+      assert.ok(camera.position.z < previous.z, 'Each section advances the camera')
+      assert.ok(camera.position.distanceTo(previous) > 0.2, 'The camera translates as well as rotating')
+    }
+    const settled = camera.position.clone()
+    updateSceneCamera(camera, { ...state, ...getCameraPose(scroll + (scroll === 0 ? 20 : 150), anchors) })
+    assert.ok(camera.position.distanceTo(settled) < 0.00001)
+    previous = settled
+    updateSceneCamera(camera, { ...state, ...getCameraPose(scroll, anchors, true) })
+    assert.equal(camera.position.length(), 0, 'Reduced motion disables section travel')
+  }
+  for (let scroll = 1; scroll <= anchors.contact; scroll++) {
+    const before = getCameraPose(scroll - 1, anchors).motion
+    const after = getCameraPose(scroll, anchors).motion
+    assert.ok(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z) < 0.003, 'Travel stays continuous through section boundaries')
+  }
+})
+
+test('intro camera lifts before tilting and arcs into the settled About view', () => {
+  const anchors = { about: 1000, projects: 2100, contact: 3200 }
+  const early = getCameraPose(150, anchors)
+  assert.ok(early.motion.y > 0.005 && early.motion.z < -0.02, 'Early scrolling lifts and advances the camera')
+  assert.ok(early.pitch < 0.01, 'The lift starts before the main upward tilt')
+  const middle = getCameraPose(500, anchors)
+  assert.ok(middle.motion.x > 0.15 && middle.motion.y > 0.1)
+  assert.ok(middle.motion.roll > 0.01 && middle.motion.roll < 0.012)
+  const settled = getCameraPose(900, anchors)
+  assert.deepEqual(settled, getCameraPose(anchors.about, anchors))
+  const scrolls = [0, 100, 250, 500, 750, 900, 1000]
+  const forward = scrolls.map(scroll => getCameraPose(scroll, anchors))
+  const reversed = [...scrolls].reverse().map(scroll => getCameraPose(scroll, anchors)).reverse()
+  assert.deepEqual(forward, reversed, 'Reversing scroll retraces the same camera path')
+  assert.deepEqual(getCameraPose(500, anchors, true).motion, { roll: 0, x: 0, y: 0, z: 0 })
 })

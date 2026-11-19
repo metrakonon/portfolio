@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 import { getHillHeight } from './hillGeometry'
 
 export const imageWidth = 210
-export const backdropWidth = imageWidth * 3
+export const backdropWidth = imageWidth * 3.2
 export const imageHeight = imageWidth * 1440 / 2560
 export const imageDepth = 100
 export const imageVerticalOffset = 150
