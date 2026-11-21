@@ -21,9 +21,10 @@ type PortfolioSectionProps = {
   greeting?: ReactNode
   eyebrow: string
   lines: readonly ReactNode[]
+  onOpenResume: () => void
 }
 
-export function PortfolioSection({ id, title, greeting, eyebrow, lines }: PortfolioSectionProps) {
+export function PortfolioSection({ id, title, greeting, eyebrow, lines, onOpenResume }: PortfolioSectionProps) {
   const Heading = id === 'intro' ? 'h1' : 'h2'
 
   return (
@@ -49,7 +50,7 @@ export function PortfolioSection({ id, title, greeting, eyebrow, lines }: Portfo
             ))}
           </div>
         )}
-        {id === 'contact' && <ContactLinks />}
+        {id === 'contact' && <ContactLinks onOpenResume={onOpenResume} />}
         {id === 'projects' && (
           <div className="project-list">
             {projects.map((project) => (

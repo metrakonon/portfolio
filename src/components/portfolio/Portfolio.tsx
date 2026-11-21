@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToPortfolioSection } from '../../portfolioSections'
 import { PortfolioHeader } from './PortfolioHeader'
 import { PortfolioSection } from './PortfolioSection'
+import { ResumeDialog } from './ResumeDialog'
 import { MarkisMention } from './MarkisMention'
 import { HillsideScene } from './scene/HillsideScene'
 import { EdgeBlur, TopBlur } from '../EdgeBlur'
@@ -38,6 +39,11 @@ export function Portfolio() {
   const displayedProgress = useRef(0)
   const finishLoading = useCallback(() => setSceneProgress(100), [])
   const loading = progress < 100
+  const [resumeOpen, setResumeOpen] = useState(false)
+
+  function openResume() {
+    setResumeOpen(true)
+  }
 
   useEffect(() => {
     const start = performance.now()
@@ -68,9 +74,9 @@ export function Portfolio() {
           mainContent.current?.focus({ preventScroll: true })
           mainContent.current?.scrollIntoView()
         }}>Skip to content</button>
-        <PortfolioHeader />
+        <PortfolioHeader onOpenResume={openResume} />
         <main id="portfolio-content" ref={mainContent} tabIndex={-1}>
-          {sections.map((section) => <PortfolioSection key={section.id} {...section} />)}
+          {sections.map((section) => <PortfolioSection key={section.id} {...section} onOpenResume={openResume} />)}
         </main>
         <footer className="portfolio-footer">
           <div className="portfolio-footer-content">
@@ -79,6 +85,7 @@ export function Portfolio() {
           </div>
         </footer>
         <TopBlur />
+        <ResumeDialog open={resumeOpen} onClose={() => setResumeOpen(false)} />
       </div>
       <div className="portfolio-loader" data-loading={loading} aria-hidden={!loading}>
         <div className="portfolio-loader-content">

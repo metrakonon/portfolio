@@ -3,7 +3,7 @@ import { HoverTooltip } from './HoverTooltip'
 
 const email = 'kononenko.artem.dev@ukr.net'
 
-export function ContactLinks() {
+export function ContactLinks({ onOpenResume }: { onOpenResume: () => void }) {
   const [copyStatus, setCopyStatus] = useState<{ message: string; copied: boolean } | null>(null)
 
   useEffect(() => {
@@ -55,9 +55,19 @@ export function ContactLinks() {
               <span>{email}</span>
             </button>
           </HoverTooltip>
+          <p className="contact-copy-status" data-copied={copyStatus?.copied} role="status">{copyStatus?.message}</p>
+        </li>
+        <li>
+          <HoverTooltip label="Open resume" showOnFocus>
+            <button type="button" aria-haspopup="dialog" onClick={onOpenResume}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+              </svg>
+              Resume
+            </button>
+          </HoverTooltip>
         </li>
       </ul>
-      <p className="contact-copy-status" data-copied={copyStatus?.copied} role="status">{copyStatus?.message}</p>
     </div>
   )
 }

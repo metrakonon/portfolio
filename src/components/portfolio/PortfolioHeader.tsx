@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getSectionScrollPositions, portfolioSections, scrollToPortfolioSection } from '../../portfolioSections'
 
-export function PortfolioHeader() {
+export function PortfolioHeader({ onOpenResume }: { onOpenResume: () => void }) {
   const [activeSection, setActiveSection] = useState('intro')
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function PortfolioHeader() {
         {portfolioSections.filter(({ id }) => id !== 'intro').map(({ id, label }) => (
           <button className="portfolio-nav-item" key={id} type="button" onClick={() => scrollToPortfolioSection(id)} aria-current={activeSection === id ? 'location' : undefined}>{id === 'projects' ? 'Work' : label}</button>
         ))}
-        <button className="resume-button" type="button" disabled>Resume</button>
+        <button className="resume-button" type="button" aria-haspopup="dialog" onClick={onOpenResume}>Resume</button>
       </nav>
     </header>
   )
