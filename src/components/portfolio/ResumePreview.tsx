@@ -1,11 +1,58 @@
-import { useEffect, useRef, useState } from 'react'
-import { resumeLinks } from './resumeLinks'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { resumeCopyTargets, resumeLinks } from './resumeLinks'
 
 export function ResumePreview() {
+  const previewRef = useRef<HTMLDivElement>(null)
   const documentRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const [canScrollUp, setCanScrollUp] = useState(false)
   const [canScrollDown, setCanScrollDown] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<{ message: string; followsMouse: boolean } | null>(null)
+  const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 })
+
+  function positionTooltip(clientX: number, clientY: number) {
+    const bounds = previewRef.current?.getBoundingClientRect()
+    if (!bounds) return
+
+    setTooltipPosition({
+      x: Math.max(8, Math.min(clientX - bounds.left + 14, bounds.width - 128)),
+      y: Math.max(4, Math.min(clientY - bounds.top + 16, bounds.height - 42)),
+    })
+  }
+
+  useEffect(() => {
+    if (!copyStatus) return
+
+    const timeout = window.setTimeout(() => setCopyStatus(null), 2000)
+    return () => window.clearTimeout(timeout)
+  }, [copyStatus])
+
+  useEffect(() => {
+    if (!copyStatus?.followsMouse) return
+
+    function followMouse(event: PointerEvent) {
+      if (event.pointerType === 'mouse') positionTooltip(event.clientX, event.clientY)
+    }
+
+    window.addEventListener('pointermove', followMouse)
+    return () => window.removeEventListener('pointermove', followMouse)
+  }, [copyStatus])
+
+  async function copyContact(value: string, event: MouseEvent<HTMLButtonElement>) {
+    const followsMouse = event.detail > 0 && 'pointerType' in event.nativeEvent && event.nativeEvent.pointerType === 'mouse'
+    const buttonBounds = event.currentTarget.getBoundingClientRect()
+    positionTooltip(
+      followsMouse ? event.clientX : buttonBounds.left,
+      followsMouse ? event.clientY : buttonBounds.bottom,
+    )
+
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopyStatus({ message: 'Copied', followsMouse })
+    } catch {
+      setCopyStatus({ message: 'Couldn’t copy', followsMouse })
+    }
+  }
 
   function updateIndicators() {
     const viewport = documentRef.current
@@ -23,11 +70,31 @@ export function ResumePreview() {
   }, [])
 
   return (
-    <div className="resume-preview">
+    <div ref={previewRef} className="resume-preview">
+      <span role="status" className="sr-only">{copyStatus?.message}</span>
+      {copyStatus && (
+        <span
+          className="hover-tooltip hover-tooltip-pointer resume-copy-tooltip"
+          aria-hidden="true"
+          style={{ transform: `translate3d(${tooltipPosition.x}px, ${tooltipPosition.y}px, 0)` }}
+        >
+          {copyStatus.message}
+        </span>
+      )}
       {canScrollUp && <span className="resume-scroll-indicator resume-scroll-up" aria-hidden="true" />}
       <div ref={documentRef} className="resume-document" tabIndex={0} role="region" aria-label="CV preview" onScroll={updateIndicators}>
         <div ref={pageRef} className="resume-page">
           <img src="/cv/resume-preview.png" width={1273} height={1800} alt="Artem Kononenko’s CV" />
+          {resumeCopyTargets.map(({ label, value, x, y, width, height }) => (
+            <button
+              key={label}
+              type="button"
+              className="resume-page-link"
+              aria-label={`${label} ${value}`}
+              onClick={(event) => void copyContact(value, event)}
+              style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }}
+            />
+          ))}
           {resumeLinks.map(({ label, href, x, y, width, height }) => (
             <a
               key={label}

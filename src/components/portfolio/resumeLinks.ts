@@ -1,3 +1,8 @@
+export const resumeCopyTargets = [
+  { label: 'Copy phone number', value: '+380967366199', x: 74.1066, y: 5.3161, width: 13.9458, height: 1.7104 },
+  { label: 'Copy email address', value: 'kononenko.artem.dev@ukr.net', x: 62.4730, y: 7.2760, width: 25.5793, height: 1.7104 },
+] as const
+
 export const resumeLinks = [
   { label: 'LinkedIn profile', href: 'https://www.linkedin.com/in/artem-kononenko-421908432/', x: 80.9947, y: 9.2357, width: 7.0579, height: 1.7107 },
   { label: 'GitHub profile', href: 'https://github.com/metrakonon', x: 82.1740, y: 11.1956, width: 5.8786, height: 1.7107 },

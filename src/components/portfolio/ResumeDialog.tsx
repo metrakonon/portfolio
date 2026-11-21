@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ResumePreview } from './ResumePreview'
 
-const resumeUrl = `/cv/${encodeURIComponent('CV Full-stack. Artem Kononenko.pdf.pdf')}`
+const resumeUrl = `/cv/${encodeURIComponent('CV Full-stack.Artem Kononenko.pdf')}`
 
 type ResumeDialogProps = {
   open: boolean

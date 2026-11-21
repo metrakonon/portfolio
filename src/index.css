@@ -130,6 +130,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .resume-page { position: relative; max-width: 790px; margin-inline: auto; }
 .resume-page img { display: block; width: 100%; height: auto; }
 .resume-page-link { position: absolute; border-radius: 2px; }
+.resume-page button.resume-page-link { cursor: pointer; }
+.resume-preview .resume-copy-tooltip { position: absolute; }
 .resume-page-link:is(:hover, :focus-visible) { background: #4f7cd733; outline: 2px solid #315caa; outline-offset: 1px; }
 .skip-link { position: fixed; top: 18px; left: 5%; z-index: 20; padding: 12px 18px; background: #101b2c; transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); }
