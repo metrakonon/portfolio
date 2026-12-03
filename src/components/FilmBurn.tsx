@@ -3,17 +3,19 @@ import { portfolioSections } from '../portfolioSections'
 import './filmBurn.css'
 
 export function FilmBurn() {
-  const flareRef = useRef<HTMLDivElement>(null)
+  const bloomRef = useRef<HTMLDivElement>(null)
+  const coreRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const flare = flareRef.current
-    if (!flare) return
+    const bloom = bloomRef.current
+    const core = coreRef.current
+    if (!bloom || !core) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let activeIndex: number | undefined
-    let animation: Animation | undefined
+    let animations: Animation[] = []
     let lastBurn = -Infinity
 
-    const stopAnimation = () => animation?.cancel()
+    const stopAnimation = () => animations.forEach(animation => animation.cancel())
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue
@@ -26,13 +28,24 @@ export function FilmBurn() {
         if (now - lastBurn < 1000) continue
         lastBurn = now
         const direction = index > previousIndex ? 1 : -1
-        animation?.cancel()
-        animation = flare.animate([
-          { opacity: 0, transform: `translateX(${-24 * direction}%) scaleX(0.8)`, offset: 0 },
-          { opacity: 0.7, transform: `translateX(${-8 * direction}%) scaleX(1.1)`, offset: 0.3 },
-          { opacity: 0.35, transform: `translateX(${10 * direction}%) scaleX(1.3)`, offset: 0.6 },
-          { opacity: 0, transform: `translateX(${28 * direction}%) scaleX(1.5)`, offset: 1 },
-        ], { duration: 850, easing: 'ease-out' })
+        const sweep = (x: number, y: number, spread: number) =>
+          `translate(${x * direction}%, ${y}%) scale(${spread * direction}, ${spread})`
+        stopAnimation()
+        animations = [
+          bloom.animate([
+            { opacity: 0, transform: sweep(-25, 14, 0.86) },
+            { opacity: 0.42, transform: sweep(-12, 7, 1), offset: 0.24 },
+            { opacity: 0.38, transform: sweep(2, -1, 1.13), offset: 0.49 },
+            { opacity: 0.18, transform: sweep(13, -9, 1.2), offset: 0.76 },
+            { opacity: 0, transform: sweep(20, -15, 1.24) },
+          ], { duration: 920 }),
+          core.animate([
+            { opacity: 0, transform: sweep(-20, 12, 0.8) },
+            { opacity: 0, transform: sweep(-14, 8, 0.9), offset: 0.12 },
+            { opacity: 0.24, transform: sweep(-2, 1, 1.05), offset: 0.43 },
+            { opacity: 0, transform: sweep(14, -10, 1.2) },
+          ], { duration: 640 }),
+        ]
       }
     }, { rootMargin: '-35% 0px -45% 0px' })
 
@@ -44,11 +57,16 @@ export function FilmBurn() {
     document.addEventListener('visibilitychange', stopAnimation)
     return () => {
       observer.disconnect()
-      animation?.cancel()
+      stopAnimation()
       motion.removeEventListener('change', stopAnimation)
       document.removeEventListener('visibilitychange', stopAnimation)
     }
   }, [])
 
-  return <div className="film-burn" aria-hidden="true"><div ref={flareRef} className="film-burn-flare" /></div>
+  return (
+    <div className="film-burn" aria-hidden="true">
+      <div ref={bloomRef} className="film-burn-bloom" />
+      <div ref={coreRef} className="film-burn-core" />
+    </div>
+  )
 }

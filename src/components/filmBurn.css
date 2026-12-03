@@ -7,12 +7,22 @@
   mix-blend-mode: screen;
 }
 
-.film-burn-flare {
+.film-burn-bloom,
+.film-burn-core {
   position: absolute;
-  inset: -35% -60%;
+  inset: -20%;
   opacity: 0;
+}
+
+.film-burn-bloom {
   background:
-    radial-gradient(ellipse at 28% 45%, #fff4c4b3 0%, #ffc56880 9%, #ff792e33 23%, transparent 42%),
-    radial-gradient(ellipse at 16% 80%, #ff9a4659, #e7442226 20%, transparent 45%),
-    radial-gradient(ellipse at 44% 10%, #ffd59640, transparent 40%);
+    radial-gradient(ellipse 67% 62% at 16% 72%, #ff631bc4 0%, #ef331caf 23%, #c3183878 50%, transparent 100%),
+    radial-gradient(ellipse 61% 40% at 44% 54%, #ffb34ee6 0%, #ff7012bd 35%, #ed381b73 61%, transparent 100%),
+    radial-gradient(ellipse 44% 29% at 62% 38%, #ff9d466b 0%, #e62b313d 56%, transparent 100%);
+}
+
+.film-burn-core {
+  background:
+    radial-gradient(ellipse 39% 19% at 34% 60%, #fff4c6 0%, #ffdb8dd9 33%, #ffad455e 65%, transparent 100%),
+    radial-gradient(ellipse 32% 14% at 54% 48%, #ffe195bc 0%, #ffc45f77 38%, transparent 100%);
 }
