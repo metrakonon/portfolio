@@ -2,6 +2,7 @@ import {
   ACESFilmicToneMapping, Frustum, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Points, Scene, SkinnedMesh, SRGBColorSpace, TextureLoader, WebGLRenderer, type Object3D,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { mobileViewportQuery } from '../../../mobileViewport'
 import { SceneEnvironment } from './SceneEnvironment'
 import { SceneModels } from './SceneModels'
 import { updateSceneCamera } from './sceneCamera'
@@ -9,6 +10,7 @@ import type { Camera } from './projection'
 
 export class HillsideRenderer {
   private renderer: WebGLRenderer
+  private mobileViewport = window.matchMedia(mobileViewportQuery)
   private scene = new Scene()
   private camera = new PerspectiveCamera()
   private environment: SceneEnvironment
@@ -63,7 +65,8 @@ export class HillsideRenderer {
   }
 
   resize(width: number, height: number) {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.mobileViewport.matches ? 1 : 1.5)
+    if (this.renderer.getPixelRatio() !== pixelRatio) this.renderer.setPixelRatio(pixelRatio)
     this.renderer.setSize(width, height, false)
     this.dirty = true
   }
