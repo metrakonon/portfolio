@@ -1,3 +1,7 @@
-# Metrakon — Portfolio
+<h1 align="center">Metrakon — Portfolio</h1>
 
-I’m a full-stack developer. This site brings together my projects, résumé, and contact details. Built with React, TypeScript, Vite, Tailwind CSS, and Three.js..
+<p align="center">My personal portfolio showcases selected projects in a scroll-driven 3D scene.</p>
+
+<p align="center"><strong><a href="https://metrakonon.pages.dev">Live portfolio</a></strong></p>
+
+<p align="center"><em>Built with React, TypeScript, Vite, Tailwind CSS, and Three.js.</em></p>
