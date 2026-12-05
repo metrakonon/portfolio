@@ -1,4 +1,4 @@
-<h1 align="center">Metrakon — Portfolio</h1>
+<h1 align="center">Artem Kononenko — Portfolio</h1>
 
 <p align="center">My personal portfolio showcases selected projects in a scroll-driven 3D scene.</p>
 
