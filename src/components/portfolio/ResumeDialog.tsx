@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ResumePreview } from './ResumePreview'
 
-const resumeUrl = `/cv/${encodeURIComponent('CV Full-stack. Artem Kononenko.pdf')}`
+const resumeUrl = '/cv/CV.pdf'
 
 type ResumeDialogProps = {
   open: boolean
@@ -36,7 +36,7 @@ export function ResumeDialog({ open, onClose }: ResumeDialogProps) {
       <div className="resume-dialog-heading">
         <div className="resume-dialog-actions">
           <a href={resumeUrl} target="_blank" rel="noreferrer">OPEN PDF</a>
-          <a href={resumeUrl} download="Artem Kononenko - CV.pdf">DOWNLOAD PDF</a>
+          <a href={resumeUrl} download="CV.pdf">DOWNLOAD PDF</a>
           <form method="dialog">
             <button type="submit" aria-label="Close resume"><span aria-hidden="true">×</span></button>
           </form>

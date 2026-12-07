@@ -46,6 +46,16 @@ export function ContactLinks({ onOpenResume }: { onOpenResume: () => void }) {
           </HoverTooltip>
         </li>
         <li>
+          <HoverTooltip label="Open Telegram" showOnFocus>
+            <a href="https://t.me/artemfsdev" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+              </svg>
+              Telegram
+            </a>
+          </HoverTooltip>
+        </li>
+        <li>
           <HoverTooltip label="Copy email" showOnFocus>
             <button type="button" onClick={copyEmail} aria-label={`Copy email address ${email}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { resumeCopyTargets, resumeLinks } from './resumeLinks'
 
 export function ResumePreview() {
@@ -8,16 +8,27 @@ export function ResumePreview() {
   const [canScrollUp, setCanScrollUp] = useState(false)
   const [canScrollDown, setCanScrollDown] = useState(false)
   const [copyStatus, setCopyStatus] = useState<{ message: string; followsMouse: boolean } | null>(null)
-  const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 })
+  const [hoverLabel, setHoverLabel] = useState<string | null>(null)
+  const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0, rightEdge: 0 })
+  const tooltipLabel = copyStatus?.message ?? hoverLabel
 
   function positionTooltip(clientX: number, clientY: number) {
     const bounds = previewRef.current?.getBoundingClientRect()
     if (!bounds) return
 
     setTooltipPosition({
-      x: Math.max(8, Math.min(clientX - bounds.left + 14, bounds.width - 128)),
+      x: Math.max(8, clientX - bounds.left + 14),
       y: Math.max(4, Math.min(clientY - bounds.top + 16, bounds.height - 42)),
+      rightEdge: bounds.width - 8,
     })
+  }
+
+  function trackLinkHover(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse') return
+
+    const label = event.target instanceof HTMLElement ? event.target.dataset.tooltip : undefined
+    setHoverLabel(label ?? null)
+    if (label) positionTooltip(event.clientX, event.clientY)
   }
 
   useEffect(() => {
@@ -72,17 +83,30 @@ export function ResumePreview() {
   return (
     <div ref={previewRef} className="resume-preview">
       <span role="status" className="sr-only">{copyStatus?.message}</span>
-      {copyStatus && (
+      {tooltipLabel && (
         <span
-          className="hover-tooltip hover-tooltip-pointer resume-copy-tooltip"
+          className="hover-tooltip hover-tooltip-pointer resume-tooltip"
           aria-hidden="true"
-          style={{ transform: `translate3d(${tooltipPosition.x}px, ${tooltipPosition.y}px, 0)` }}
+          style={{ transform: `translate3d(min(${tooltipPosition.x}px, calc(${tooltipPosition.rightEdge}px - 100%)), ${tooltipPosition.y}px, 0)` }}
         >
-          {copyStatus.message}
+          {tooltipLabel}
         </span>
       )}
       {canScrollUp && <span className="resume-scroll-indicator resume-scroll-up" aria-hidden="true" />}
-      <div ref={documentRef} className="resume-document" tabIndex={0} role="region" aria-label="CV preview" onScroll={updateIndicators}>
+      <div
+        ref={documentRef}
+        className="resume-document"
+        tabIndex={0}
+        role="region"
+        aria-label="CV preview"
+        onScroll={() => {
+          updateIndicators()
+          setHoverLabel(null)
+        }}
+        onPointerMove={trackLinkHover}
+        onPointerLeave={() => setHoverLabel(null)}
+        onPointerCancel={() => setHoverLabel(null)}
+      >
         <div ref={pageRef} className="resume-page">
           <img src="/cv/resume-preview.png" width={1273} height={1800} alt="Artem Kononenko’s CV" />
           {resumeCopyTargets.map(({ label, value, x, y, width, height }) => (
@@ -91,11 +115,12 @@ export function ResumePreview() {
               type="button"
               className="resume-page-link"
               aria-label={`${label} ${value}`}
+              data-tooltip="Copy email"
               onClick={(event) => void copyContact(value, event)}
               style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }}
             />
           ))}
-          {resumeLinks.map(({ label, href, x, y, width, height }) => (
+          {resumeLinks.map(({ label, tooltip, href, x, y, width, height }) => (
             <a
               key={label}
               className="resume-page-link"
@@ -103,6 +128,7 @@ export function ResumePreview() {
               target="_blank"
               rel="noreferrer"
               aria-label={label}
+              data-tooltip={tooltip}
               style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }}
             />
           ))}
