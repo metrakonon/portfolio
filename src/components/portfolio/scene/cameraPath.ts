@@ -6,11 +6,12 @@ const smoothstep = (value: number) => {
 }
 
 export function getCameraPose(scroll: number, anchors: CameraAnchors, reducedMotion = false) {
+  const hillsidePose = { pitch: 0, yaw: 0, x: 0, y: 0, z: 0 }
   const stops = [
-    { scroll: 0, pitch: 0, yaw: 0, x: 0, y: 0, z: 0 },
+    { scroll: 0, ...hillsidePose },
     { scroll: anchors.about, pitch: 1.12, yaw: -0.035, x: 0.16, y: 0.08, z: -0.24 },
     { scroll: anchors.projects, pitch: 1.04, yaw: 0.13, x: -0.12, y: 0.12, z: -0.4 },
-    { scroll: anchors.contact, pitch: 0.12, yaw: 0.04, x: 0.22, y: 0.04, z: -0.56 },
+    { scroll: anchors.contact, ...hillsidePose },
   ]
   let segment = 0
   while (segment < stops.length - 2 && scroll >= stops[segment + 1].scroll) segment++

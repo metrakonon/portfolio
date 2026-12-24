@@ -3,7 +3,7 @@ import { sunPosition } from './sceneLighting'
 import { sunColor } from './scenePalette'
 import { imageDepth, imageHeight, imageTop, imageWidth } from './valleyLayout'
 
-export function alignForegroundLighting(material: MeshStandardMaterial, terrain = false, night = { value: 0 }) {
+export function alignForegroundLighting(material: MeshStandardMaterial, terrain = false, night = { value: 0 }, boostDayFill = terrain) {
   const compile = material.onBeforeCompile
   const cacheKey = material.customProgramCacheKey.bind(material)
   material.onBeforeCompile = (shader, renderer) => {
@@ -11,6 +11,7 @@ export function alignForegroundLighting(material: MeshStandardMaterial, terrain 
     shader.uniforms.foregroundSunColor = { value: new Color(sunColor) }
     shader.uniforms.foregroundSunDirection = { value: sunPosition.clone().normalize() }
     shader.uniforms.foregroundSunColumn = { value: sunPosition.x / imageWidth + 0.5 }
+    shader.uniforms.dayFillBoost = { value: boostDayFill ? 0.5 : 0 }
     shader.uniforms.sceneNight = night
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `
       #include <common>
@@ -26,6 +27,7 @@ export function alignForegroundLighting(material: MeshStandardMaterial, terrain 
       uniform vec3 foregroundSunDirection;
       uniform float foregroundSunColumn;
       uniform float sceneNight;
+      uniform float dayFillBoost;
     `).replace('#include <lights_fragment_end>', `
       #include <lights_fragment_end>
       ${terrain ? `
@@ -62,6 +64,7 @@ export function alignForegroundLighting(material: MeshStandardMaterial, terrain 
         * (diffuseColor.rgb * 0.18 + edgeLight * 0.004) * (1.0 - sceneNight);
       ` : ''}
       `}
+      reflectedLight.indirectDiffuse *= 1.0 + dayFillBoost * (1.0 - sceneNight);
     `)
   }
   material.customProgramCacheKey = () => `${cacheKey()}-foreground-sun-path${terrain ? '-terrain' : ''}`

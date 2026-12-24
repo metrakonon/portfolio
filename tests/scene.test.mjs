@@ -1020,11 +1020,13 @@ test('active sky events request continuous frames and reduced motion disables th
   })
 })
 
-test('section camera poses are distinct, hold while reading, and settle without sway', () => {
+test('Contact returns to the intro framing and section poses settle without sway', () => {
   const anchors = { about: 1000, projects: 2100, contact: 3200 }
   const stops = [0, anchors.about, anchors.projects, anchors.contact]
   const poses = stops.map(scroll => getCameraPose(scroll, anchors))
-  assert.equal(new Set(poses.map(pose => `${pose.pitch},${pose.yaw}`)).size, 4)
+  assert.equal(new Set(poses.slice(0, 3).map(pose => `${pose.pitch},${pose.yaw}`)).size, 3)
+  assert.equal(poses[3].pitch, poses[0].pitch)
+  assert.equal(poses[3].yaw, poses[0].yaw)
   for (let index = 0; index < stops.length; index++) {
     const pose = poses[index]
     assert.ok(Math.abs(pose.motion.roll) < 0.000001)
@@ -1093,7 +1095,8 @@ test('camera physically travels between sections and holds position while readin
     const state = { width: 1600, height: 1000, ...pose, pointer: { x: 0, y: 0 } }
     updateSceneCamera(camera, state)
     if (scroll > 0) {
-      assert.ok(camera.position.z < previous.z, 'Each section advances the camera')
+      if (scroll === anchors.contact) assert.equal(camera.position.length(), 0, 'Contact returns to the intro position')
+      else assert.ok(camera.position.z < previous.z, 'About and Work advance the camera')
       assert.ok(camera.position.distanceTo(previous) > 0.2, 'The camera translates as well as rotating')
     }
     const settled = camera.position.clone()

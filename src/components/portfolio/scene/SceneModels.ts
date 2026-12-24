@@ -45,7 +45,6 @@ export class SceneModels {
       if (!(object instanceof Mesh)) return
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       for (const material of materials) {
-        if (material instanceof MeshStandardMaterial && !material.name.startsWith('Tree_') && !this.resources.has(material)) alignForegroundLighting(material, false, night)
         this.resources.add(material)
         for (const value of Object.values(material)) if (value && typeof value === 'object' && 'isTexture' in value) this.textures.add(value as Texture)
       }
@@ -65,15 +64,21 @@ export class SceneModels {
     for (const root of actorRoots) {
       actors.add(root)
       const contacts: Mesh[] = []
+      const actorMaterials = new Set<MeshStandardMaterial>()
       let character = false
       root.traverse(object => {
         if (!(object instanceof Mesh)) return
+        const materials = Array.isArray(object.material) ? object.material : [object.material]
+        for (const material of materials) {
+          if (material instanceof MeshStandardMaterial) actorMaterials.add(material)
+        }
         if (object instanceof SkinnedMesh) {
           character = true
           contacts.push(object)
         } else if (!Array.isArray(object.material) && object.material.name.startsWith('RB1c_Tire_')) contacts.push(object)
       })
       if (!contacts.length) throw new Error('The foreground model has no ground contacts')
+      for (const material of actorMaterials) alignForegroundLighting(material, false, night, !character)
       const placement = this.fitActor(root, character ? 0.92 : 1, character ? 0 : Math.PI / 24 + Math.PI / 90)
       const grounded = new GroundedModel(placement, contacts, character ? 'seat' : 'wheels')
       grounded.group.name = character ? 'Character anchor' : 'Car anchor'

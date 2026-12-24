@@ -79,60 +79,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   z-index: 10;
   display: flex;
   align-items: center;
-  padding: 16px 5%;
+  padding: 16px 9%;
 }
-.portfolio-nav { display: flex; align-items: center; gap: 30px; margin-left: auto; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.portfolio-nav { display: flex; align-items: center; gap: 30px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .portfolio-nav-item { padding: 9px 0; cursor: pointer; transition: color 180ms; }
 .portfolio-nav-item:hover { color: var(--accent); }
 .portfolio-nav-item[aria-current] { box-shadow: 0 1px var(--accent); }
-.resume-button {
-  cursor: pointer;
-  padding: 9px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-}
-.resume-button:hover { color: var(--accent); }
-:root:has(.resume-dialog[open]) { overflow: hidden; }
-.resume-dialog { position: fixed; inset: 0; width: min(920px, calc(100% - 24px)); height: min(1000px, calc(100dvh - 24px)); max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: #101b294d; backdrop-filter: blur(8px); box-shadow: 0 20px 64px #03081299; color: var(--text-primary); }
-.resume-dialog::backdrop { background: #03081240; }
-.resume-dialog-content { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
-.resume-dialog-heading { padding: 6px clamp(12px, 3vw, 24px); }
-.resume-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(10px, 3vw, 18px); font: 700 clamp(12px, 3vw, 14px)/1.5 var(--font-body); letter-spacing: 0.04em; }
-.resume-dialog-actions a { color: var(--accent-mint); text-decoration: underline; text-underline-offset: 4px; }
-.resume-dialog-actions a { padding-block: 8px; }
-.resume-dialog-actions form { margin-inline-start: auto; }
-.resume-dialog-actions button { display: grid; place-items: center; width: 40px; height: 40px; color: var(--text-primary); font: 400 26px/1 var(--font-body); cursor: pointer; }
-.resume-dialog :is(a, button):hover { color: var(--accent-peach); }
-.resume-preview { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); padding-block: 30px; }
-.resume-scroll-indicator { position: absolute; left: 50%; display: grid; place-items: center; width: 32px; height: 24px; transform: translateX(-50%); color: var(--accent-mint); pointer-events: none; }
-.resume-scroll-indicator::before { content: ''; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; }
-.resume-dialog-actions :is(a, button), .resume-scroll-indicator::before { filter: drop-shadow(0 0 3px #bbf1d2b3) drop-shadow(0 0 6px #bbf1d266); }
-.resume-dialog-actions :is(a, button) { --resume-glow-min-opacity: 0.85; }
-@keyframes resume-glow {
-  0%, 100% { opacity: var(--resume-glow-min-opacity, 0.6); }
-  50% { opacity: 1; filter: drop-shadow(0 0 4px #bbf1d2e6) drop-shadow(0 0 9px #bbf1d299); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .resume-dialog-actions :is(a, button), .resume-scroll-indicator::before { animation: resume-glow 2.6s ease-in-out infinite; }
-}
-.resume-scroll-up { top: 3px; }
-.resume-scroll-up::before { transform: translateY(2px) rotate(225deg); }
-.resume-scroll-down { bottom: 3px; }
-.resume-scroll-down::before { transform: translateY(-2px) rotate(45deg); }
-.resume-document { overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding-inline: clamp(8px, 2vw, 20px); }
-.resume-document::-webkit-scrollbar { display: none; }
-.resume-document:focus-visible { outline-offset: -4px; }
-.resume-page { position: relative; max-width: 790px; margin-inline: auto; }
-.resume-page img { display: block; width: 100%; height: auto; }
-.resume-page-link { position: absolute; border-radius: 2px; }
-.resume-page button.resume-page-link { cursor: pointer; }
-.resume-preview .resume-tooltip { position: absolute; z-index: 1; }
-.resume-page-link:is(:hover, :focus-visible) { background: #4f7cd733; outline: 2px solid #315caa; outline-offset: 1px; }
 .skip-link { position: fixed; top: 18px; left: 5%; z-index: 20; padding: 12px 18px; background: #101b2c; transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); }
 .portfolio-section {
@@ -219,9 +171,8 @@ h2 { font-size: clamp(60px, 8vw, 112px); }
 }
 
 @media (max-width: 600px) {
-  .portfolio-header { padding: 12px 6%; }
+  .portfolio-header { padding: 12px 8%; }
   .portfolio-nav { gap: 12px; font-size: 11px; }
-  .resume-button { padding: 9px 11px; }
   .portfolio-section, .portfolio-footer { padding-inline: 8%; }
   .section-intro { padding-top: calc(max(100px, 21svh) + 82px); }
   .section-eyebrow { font-size: 11px; }
