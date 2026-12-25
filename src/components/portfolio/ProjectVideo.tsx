@@ -3,10 +3,9 @@ import { HoverTooltip } from './HoverTooltip'
 
 type ProjectVideoProps = {
   src: string
-  poster: string
 }
 
-export function ProjectVideo({ src, poster }: ProjectVideoProps) {
+export function ProjectVideo({ src }: ProjectVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -18,13 +17,8 @@ export function ProjectVideo({ src, poster }: ProjectVideoProps) {
 
     function updatePlayback() {
       if (!video) return
-      if (reducedMotion.matches) {
-        if (video.hasAttribute('src')) {
-          video.removeAttribute('src')
-          video.load()
-        }
-      } else if (inView) {
-        if (!video.hasAttribute('src')) video.src = src
+      if (inView && !video.hasAttribute('src')) video.src = src
+      if (inView && !reducedMotion.matches) {
         void video.play().catch(() => {})
       } else {
         video.pause()
@@ -47,7 +41,7 @@ export function ProjectVideo({ src, poster }: ProjectVideoProps) {
 
   return (
     <HoverTooltip label="Open">
-      <video key={src} ref={videoRef} className="project-image" poster={poster} preload="none" muted loop playsInline aria-hidden="true" />
+      <video key={src} ref={videoRef} className="project-image" preload="metadata" muted loop playsInline aria-hidden="true" />
     </HoverTooltip>
   )
 }

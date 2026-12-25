@@ -5,8 +5,8 @@ import { MarkisMention } from './MarkisMention'
 import { ProjectVideo } from './ProjectVideo'
 
 const projects = [
-  { name: 'Markis', category: 'Notes & Visual Workspace', description: 'A personal workspace for notes, ideas, and freeform boards.', image: '/image/markis.png', video: '/image/markis.webm', demo: 'https://markis.pages.dev/', github: 'https://github.com/metrakonon/markis' },
-  { name: 'Phone Catalog', category: 'E-commerce Web Application', description: 'A device store with easy navigation, search, and product filtering.', image: '/image/catalog.png', video: '/image/store.webm', demo: 'https://fs-mar24-kyrylos-witnesses.github.io/phone-catalog/', github: 'https://github.com/fs-mar24-kyrylos-witnesses/phone-catalog' },
+  { name: 'Markis', category: 'Notes & Mood Boards', description: 'A place to write notes and arrange them with images, checklists, and drawings on an open canvas. Runs in the browser and on desktop.', video: '/image/markis.webm', demo: 'https://markis.pages.dev/', github: 'https://github.com/metrakonon/markis' },
+  { name: 'Phone Catalog', category: 'E-commerce Web Application', description: 'A device store with easy navigation, search, and product filtering.', video: '/image/store.webm', demo: 'https://fs-mar24-kyrylos-witnesses.github.io/phone-catalog/', github: 'https://github.com/fs-mar24-kyrylos-witnesses/phone-catalog' },
 ] as const
 
 const aboutQuotes = [
@@ -55,7 +55,7 @@ export function PortfolioSection({ id, title, greeting, eyebrow, lines }: Portfo
             {projects.map((project) => (
               <article className="project" key={project.name}>
                 <a className="project-preview" href={project.demo} target="_blank" rel="noreferrer" aria-label={`${project.name} live demo`}>
-                  <ProjectVideo src={project.video} poster={project.image} />
+                  <ProjectVideo src={project.video} />
                 </a>
                 <div className="project-details">
                   <p className="project-category">{project.category}</p>
