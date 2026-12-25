@@ -21,7 +21,7 @@ const { getCameraPose } = await import('../src/components/portfolio/scene/camera
 async function loadScene(withTextures = false) {
   const bytes = await readFile(new URL('../public/scene/scene.glb', import.meta.url))
   const loader = new GLTFLoader()
-  loader.register(() => ({ name: 'geometry-only-test', loadTexture: async () => withTextures ? new Texture() : null }))
+  loader.register(() => ({ name: 'EXT_texture_webp', loadTexture: async () => withTextures ? new Texture() : null }))
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
 }
 

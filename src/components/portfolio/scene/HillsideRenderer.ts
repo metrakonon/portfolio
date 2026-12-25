@@ -30,7 +30,7 @@ export class HillsideRenderer {
     this.renderer.toneMapping = ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.05
     this.renderer.setClearColor('#0b1b35')
-    const valleyTexture = new TextureLoader().load('/image/scene.png', () => {
+    const valleyTexture = new TextureLoader().load('/image/scene.webp', () => {
       if (this.disposed) return
       this.valleyTextureLoaded = true
       this.dirty = true

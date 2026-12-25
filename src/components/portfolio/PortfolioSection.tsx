@@ -5,8 +5,8 @@ import { MarkisMention } from './MarkisMention'
 import { ProjectVideo } from './ProjectVideo'
 
 const projects = [
-  { name: 'Markis', category: 'Notes & Mood Boards', description: 'A place to write notes and arrange them with images, checklists, and drawings on an open canvas. Runs in the browser and on desktop.', video: '/image/markis.webm', demo: 'https://markis.pages.dev/', github: 'https://github.com/metrakonon/markis' },
-  { name: 'Phone Catalog', category: 'E-commerce Web Application', description: 'A device store with easy navigation, search, and product filtering.', video: '/image/store.webm', demo: 'https://fs-mar24-kyrylos-witnesses.github.io/phone-catalog/', github: 'https://github.com/fs-mar24-kyrylos-witnesses/phone-catalog' },
+  { name: 'Markis', category: 'Notes & Mood Boards', description: 'Notes and mood boards on one open canvas. Write, sketch, drop in images, and connect ideas, in the browser or on desktop.', stack: ['React', 'TypeScript', 'Electron', 'SQLite'], video: '/image/markis.webm', demo: 'https://markis.pages.dev/', github: 'https://github.com/metrakonon/markis' },
+  { name: 'Phone Catalog', category: 'Online Store · Team Project', description: 'A storefront for phones, tablets, and accessories, with search, favorites, a cart, and light and dark themes.', stack: ['React', 'TypeScript', 'Zustand', 'Sass'], video: '/image/store.webm', demo: 'https://fs-mar24-kyrylos-witnesses.github.io/phone-catalog/', github: 'https://github.com/fs-mar24-kyrylos-witnesses/phone-catalog' },
 ] as const
 
 const aboutQuotes = [
@@ -67,6 +67,7 @@ export function PortfolioSection({ id, title, greeting, eyebrow, lines }: Portfo
                     )}
                   </h3>
                   <p className="project-description">{project.description}</p>
+                  <p className="project-stack">{project.stack.join(' · ')}</p>
                   <div className="project-links">
                     <a href={project.demo} target="_blank" rel="noreferrer" aria-label={`${project.name} live demo`}>Live demo ↗</a>
                     <a href={project.github} target="_blank" rel="noreferrer" aria-label={`${project.name} on GitHub`}>GitHub ↗</a>

@@ -138,6 +138,7 @@ h2 { font-size: clamp(60px, 8vw, 112px); }
 .markis-portrait img { display: block; width: 100%; aspect-ratio: 2476 / 2716; border: 1px solid #ffc5aa88; border-radius: 8px; box-shadow: 0 8px 24px #03081288; }
 .markis-mention:hover .markis-portrait, .markis-mention:focus-within .markis-portrait { visibility: visible; }
 .project-description { margin: 8px 0 0; font-family: var(--font-body); font-size: 18px; line-height: 1.6; }
+.project-stack { margin: 12px 0 0; color: var(--accent-peach); font-family: var(--font-body); font-size: 14px; line-height: 1.6; }
 .project-links { display: flex; flex-wrap: wrap; margin-top: 16px; gap: 8px 22px; color: var(--accent-mint); font-family: var(--font-body); font-size: 15px; }
 .project-links a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .project h3 a:hover, .project h3 a:focus-visible { color: var(--accent-peach); }
